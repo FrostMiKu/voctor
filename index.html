@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voctor: A Dual-Stream Temporal Multi-Scale Disentangled Speech Codec</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, #eef2ff 0%, var(--bg) 220px);
+      line-height: 1.75;
+    }
+
+    .container {
+      width: min(960px, calc(100vw - 32px));
+      margin: 0 auto;
+    }
+
+    header {
+      padding: 72px 0 36px;
+    }
+
+    .hero {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 24px;
+      padding: 40px;
+      box-shadow: var(--shadow);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 4vw, 3.4rem);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+
+    .subtitle {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 760px;
+    }
+
+    main {
+      padding-bottom: 72px;
+    }
+
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 32px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+      margin-bottom: 24px;
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      font-size: 1.5rem;
+      line-height: 1.3;
+    }
+
+    p {
+      margin: 0 0 16px;
+      font-size: 1.02rem;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    .coming-soon {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    footer {
+      padding: 12px 0 48px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      header {
+        padding-top: 40px;
+      }
+
+      .hero,
+      section {
+        padding: 24px;
+        border-radius: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="hero">
+        <div class="badge">Paper Preview</div>
+        <h1>Voctor: A Dual-Stream Temporal Multi-Scale Disentangled Speech Codec</h1>
+        <p class="subtitle">
+          A low-bitrate neural speech codec that disentangles semantic and acoustic information and encodes them at heterogeneous temporal resolutions for efficient and faithful speech reconstruction.
+        </p>
+      </div>
+    </header>
+
+    <main>
+      <section id="introduction">
+        <h2>Introduction</h2>
+        <p>
+          Neural speech codecs encode speech into compact discrete representations for high-quality waveform reconstruction. These representations have become a common interface for speech transmission, storage, and speech language modeling. This broad utility makes low-bitrate speech coding increasingly important: lower bitrates improve transmission and storage efficiency, while smaller codebooks also benefit downstream speech language modeling and inference cost. In practical settings such as bandwidth-constrained communication, large-scale speech storage, and token-based speech generation, an ideal low-bitrate codec should remain both compact and faithful. In particular, it must preserve semantic content for intelligibility and linguistic consistency, while retaining sufficient acoustic detail for naturalness, speaker characteristics, and perceptual quality.
+        </p>
+        <p>
+          Reducing bitrate is not simply a matter of uniformly shrinking representation capacity. Speech is a highly structured signal composed of factors with distinct informational roles and temporal dynamics. Semantic content usually evolves relatively slowly, whereas timbre, transients, and other local acoustic cues vary much more rapidly. When these heterogeneous factors are forced into a single compact frame-level token stream, they compete for the same limited coding budget despite requiring different temporal resolutions and representational priorities. As bitrate becomes extremely low, this shared bottleneck creates an unfavorable trade-off: allocating more capacity to preserve semantics can blur acoustic fidelity, whereas prioritizing local reconstruction detail can weaken content preservation. Therefore, the key difficulty in low-bitrate speech coding is not only compression itself, but also how to allocate limited representational resources across speech factors that change at different timescales.
+        </p>
+        <p>
+          Despite substantial progress in low-bitrate neural speech coding, existing methods still address the central challenge of jointly encoding semantic and acoustic information only indirectly. One line of work retains a unified frame-level representation and attempts to compensate for bitrate reduction with larger codebooks or more efficient quantization. Although these methods can improve representational capacity, semantic and acoustic information still compete within the same compact token space under extreme bitrate constraints. Another line of work introduces global or disentangled representations to offload part of the burden from frame-level coding, especially for speaker-related characteristics. This alleviates some coding pressure, but does not fully resolve how semantic and acoustic information should be jointly represented at low bitrates. A third line of work prioritizes semantic preservation and relies on downstream generative models to restore missing acoustic structure. While effective in generation-oriented settings, such designs are less suitable for faithful compression and transmission because the reconstructed signal can deviate substantially from the original waveform. Consequently, existing methods still leave the core difficulty unresolved: how to encode semantic and acoustic information efficiently within a shared low-bitrate representation without sacrificing either intelligibility or perceptual fidelity.
+        </p>
+        <p>
+          We hypothesize that this difficulty arises partly from a mismatch between the temporal dynamics of different speech factors and the single temporal resolution used to encode them. Semantic information typically evolves slowly over time, whereas acoustic information changes much more rapidly. Using one shared frame-level representation for both is therefore inefficient in the low-bitrate regime: dense temporal sampling is often redundant for semantics, while sparse sampling is insufficient for rapidly varying acoustics. This observation suggests that semantic and acoustic information should not necessarily be tokenized at the same rate. Instead, a more effective codec should assign different temporal granularities to different factors, so that each stream can use its bitrate budget where it is most informative. Based on this intuition, we propose <strong>Voctor</strong>, a dual-stream temporal multi-scale speech codec that explicitly disentangles semantic and acoustic information and quantizes them at heterogeneous temporal resolutions. Voctor uses a low-rate semantic stream to encode compact high-level content and a high-rate acoustic stream to preserve fine-grained reconstruction cues, and then fuses the two streams on a shared reconstruction grid for waveform decoding. By matching tokenization rates to the temporal characteristics of different speech factors, Voctor yields a more efficient discrete representation for low-bitrate speech coding.
+        </p>
+      </section>
+
+      <section id="method">
+        <h2>Method</h2>
+        <p class="coming-soon">Coming soon.</p>
+      </section>
+
+      <section id="experiments">
+        <h2>Experiments</h2>
+        <p class="coming-soon">Coming soon.</p>
+      </section>
+
+      <section id="discussion">
+        <h2>Discussion</h2>
+        <p class="coming-soon">Coming soon.</p>
+      </section>
+
+      <section id="conclusion">
+        <h2>Conclusion</h2>
+        <p class="coming-soon">Coming soon.</p>
+      </section>
+    </main>
+
+    <footer>
+      Paper webpage draft for ACM MM 2026 submission.
+    </footer>
+  </div>
+</body>
+</html>
